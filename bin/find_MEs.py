@@ -33,6 +33,7 @@ ME_LENGTHS = {
     'SVA_F': 1375,
     'LINE1': 6019,
     'HERV_K': 9472,
+    'HERV_K_Solo_LTR': 968,
 }
 
 # CSV output
@@ -318,28 +319,45 @@ def read_water(wfile):
         match_chars = None
         seq_x1 = None
         seq_x2 = None
+
+        # compile list of substitutions relative to the reference
+        al['ref_subs'] = []
+        seq1 = None
+        seq2 = None
+        match_str = None
         
-        def update_match_str(ct, ml):
+        def update_match_str_and_subs(ct, ml):
             nonlocal match_chars
             nonlocal seq_x1
             nonlocal seq_x2
+            nonlocal seq1
+            nonlocal seq2
+            nonlocal match_str
             
             if ct == 1 or ct == 3:
                 m = re.match(r'^(\S+\s+\d+ )(\S+)(\s+\d+)\s*$', ml)
                 if not m:
                     fatal("unable to parse match line 1 - " + ml)
+                seq = m.group(2)
                 if ct == 1:
-                    match_chars = list(re.sub(r'-', '^', m.group(2)))
+                    seq1 = seq
+                    match_chars = list(re.sub(r'-', '^', seq))
                     seq_x1 = len(m.group(1))
                     seq_x2 = seq_x1 + len(match_chars)
                 else:
-                    seq = m.group(2)
+                    seq2 = seq
+                    # DEBUG
+                    # info(f"seq1='{seq1}'")
+                    # info(f"   m='{match_str}'")
+                    # info(f"seq2='{seq2}'")
                     for i in range(0, len(seq)):
                         if seq[i] == '-':
                             match_chars[i] = "v"
                     al['match_str'] = al['match_str'] + "".join(match_chars)
+                    
             elif ct == 2:
                 matches = ml[seq_x1:seq_x2]
+                match_str = matches
                 for i in range(0, len(matches)):
                     if matches[i] != ' ':
                         match_chars[i] = matches[i]
@@ -352,7 +370,7 @@ def read_water(wfile):
                 update_coords(me_coords, ml)
             elif ctr == 3:
                 update_coords(insertion_coords, ml)
-            update_match_str(ctr, ml)
+            update_match_str_and_subs(ctr, ml)
         
         al['ME_coords'] = me_coords
         al['insertion_coords'] = insertion_coords
@@ -1169,6 +1187,8 @@ def main():
     parser.add_argument('--line_water_rev', required=True, help='Path to LINE1 water reverse strand alignment output file.')
     parser.add_argument('--hervk_water', required=True, help='Path to HERV-k water alignment output file.')
     parser.add_argument('--hervk_water_rev', required=True, help='Path to HERV-k water reverse strand alignment output file.')
+    parser.add_argument('--hervk_solo_ltr_water', required=True, help='Path to HERV-k solo LTR water alignment output file.')
+    parser.add_argument('--hervk_solo_ltr_water_rev', required=True, help='Path to HERV-k solo LTR water reverse strand alignment output file.')
     parser.add_argument('--min_seqlen', required=False, type=int, default=100, help='Minimum insertion sequence length.')
     parser.add_argument('--max_seqlen', required=False, type=int, default=50000, help='Maximum insertion sequence length.')
     parser.add_argument('--min_pctid', required=False, type=int, default=90, help='Minimum average percent identity of aligned regions.')
@@ -1237,6 +1257,11 @@ def main():
     hervk_rev_aligns = read_water(args.hervk_water_rev)
     info("read " + str(len(hervk_rev_aligns)) + " reverse strand HERV-k alignment(s) from " + args.hervk_water_rev)
 
+    hervk_solo_ltr_aligns = read_water(args.hervk_solo_ltr_water)
+    info("read " + str(len(hervk_solo_ltr_aligns)) + " HERV-k solo LTR alignment(s) from " + args.hervk_solo_ltr_water)
+    hervk_solo_ltr_rev_aligns = read_water(args.hervk_solo_ltr_water_rev)
+    info("read " + str(len(hervk_solo_ltr_rev_aligns)) + " reverse strand HERV-k solo LTR alignment(s) from " + args.hervk_solo_ltr_water_rev)
+
     # FASTA output for CALU
     alu_fasta = { 'fh': None, 'n': 0, 'path': args.alu_fasta }
     alu_fasta['fh'] = open(alu_fasta['path'], "w")
@@ -1278,6 +1303,8 @@ def main():
         # check for qualifying match with mobile element
         hervk_match = check_insertion_for_ME_match(vcf_ins, hervk_aligns, args.min_pctid, args.min_pctcov, '+')
         hervk_rev_match = check_insertion_for_ME_match(vcf_ins, hervk_rev_aligns, args.min_pctid, args.min_pctcov, '-')
+        hervk_solo_ltr_match = check_insertion_for_ME_match(vcf_ins, hervk_solo_ltr_aligns, args.min_pctid, args.min_pctcov, '+')
+        hervk_solo_ltr_rev_match = check_insertion_for_ME_match(vcf_ins, hervk_solo_ltr_rev_aligns, args.min_pctid, args.min_pctcov, '-')
         alu_match = check_insertion_for_ME_match(vcf_ins, alu_aligns, args.min_pctid, args.min_pctcov, '+')
         alu_rev_match = check_insertion_for_ME_match(vcf_ins, alu_rev_aligns, args.min_pctid, args.min_pctcov, '-')
         sva_match = check_insertion_for_ME_match(vcf_ins, sva_aligns, args.min_pctid, args.min_pctcov, '+')
@@ -1285,7 +1312,11 @@ def main():
         line_match = check_insertion_for_ME_match(vcf_ins, line_aligns, args.min_pctid, args.min_pctcov, '+')
         line_rev_match = check_insertion_for_ME_match(vcf_ins, line_rev_aligns, args.min_pctid, args.min_pctcov, '-')
 
-        matches = [m for m in [alu_match, alu_rev_match, sva_match, sva_rev_match, line_match, line_rev_match, hervk_match, hervk_rev_match] if m is not None]
+        matches = [m for m in [alu_match, alu_rev_match,
+                               sva_match, sva_rev_match,
+                               line_match, line_rev_match,
+                               hervk_match, hervk_rev_match,
+                               hervk_solo_ltr_match, hervk_solo_ltr_rev_match] if m is not None]
         n_matches = len(matches)
 
         # sort matches and pick the highest-scoring
@@ -1293,11 +1324,20 @@ def main():
         inv_matches = None
 
         if n_matches > 0:
-            sorted_matches = sorted(matches, key = lambda x: x['alignment']['score'], reverse=True)
+            # sort by descending score then descending ME %coverage
+            sorted_matches = sorted(matches, key = lambda x: (x['alignment']['score'], x['me_pctcov']), reverse=True)
             me_match = sorted_matches[0]
             # kick the can down the road
-            if n_matches > 1 and sorted_matches[0]['alignment']['score'] == sorted_matches[1]['alignment']['score']:
-                warn("multiple qualifying matches with the same score: " + str(sorted_matches))
+            if n_matches > 1:
+                if sorted_matches[0]['alignment']['score'] == sorted_matches[1]['alignment']['score']:
+                    if sorted_matches[0]['me_pctcov'] == sorted_matches[1]['me_pctcov']:
+                        warn("multiple qualifying matches with the same score and ME_pctcov: ")
+                        for sm in sorted_matches:
+                            ms = "  Match "
+                            for k in ['ME', 'pctid', 'me_pctcov', 'insertion_coords', 'strand']:
+                                if k in sm:
+                                    ms += f"{k}={sm[k]} "
+                            warn(ms)
 
         # check for possible 5' inversions - do any matches qualify if both strands are combined?
         elif False:
