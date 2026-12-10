@@ -18,7 +18,8 @@ const ME_LENGTHS = {
     'SVA_A': 1387,
     'SVA_F': 1375,
     'LINE1': 6019,
-    'HERV_K': 9472
+    'HERV_K': 9472,
+    'HERV_K_Solo_LTR': 968
 }
 
 const mei = props.mei
