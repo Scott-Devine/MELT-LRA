@@ -74,7 +74,7 @@ const state = reactive({
     ins_pctcov_range: [0.0, 100.0],
     me_pctcov_range: [0.0, 100.0],
     me_ins_length_range: [0.0, 20000.0],
-    tsd_length_range: [0.0, 3000.0],
+    tsd_length_range: [0.0, 10000.0],
     polyx_length_range: [0.0, 2000.0],
     overlapping_repeats_range: [0.0, 10.0],
     display_mode: 'table'
@@ -93,7 +93,7 @@ function reset_filters() {
     state.me_ins_length_range[0] = 0.0
     state.me_ins_length_range[1] = 20000.0
     state.tsd_length_range[0] = 0.0
-    state.tsd_length_range[1] = 3000.0
+    state.tsd_length_range[1] = 10000.0
     state.polyx_length_range[0] = 0.0
     state.polyx_length_range[1] = 2000.0
     state.overlapping_repeats_range[0] = 0.0
