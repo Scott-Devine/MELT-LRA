@@ -22,6 +22,9 @@ DEBUG = False
 # increase CSV max field size
 csv.field_size_limit(256 * 1024 * 1024)
 
+MAX_HERV_K_SOLO_PCT_SCORE_DIFF = 5
+MIN_HERV_K_SOLO_ME_PCTCOV_DIFF = 10
+
 MIN_TSD_LEN = 1
 MAX_TSD_LEN = 40
 
@@ -1327,6 +1330,21 @@ def main():
             # sort by descending score then descending ME %coverage
             sorted_matches = sorted(matches, key = lambda x: (x['alignment']['score'], x['me_pctcov']), reverse=True)
             me_match = sorted_matches[0]
+
+            # special case: prefer HERV_K_Solo_LTR match if the scores are close and the solo LTR has better coverage
+            if n_matches > 1:
+                m1 = sorted_matches[0]
+                m2 = sorted_matches[1]
+                if m1['ME'] == 'HERV_K' and m2['ME'] == 'HERV_K_Solo_LTR':
+                    score1 = m1['alignment']['score']
+                    score2= m2['alignment']['score']
+                    score_pct_diff = ((score1 - score2) / score1) * 100.0
+                    me_cov1 = m1['me_pctcov']
+                    me_cov2 = m2['me_pctcov']
+                    me_cov_diff = me_cov2 - me_cov1
+                    if score_pct_diff < MAX_HERV_K_SOLO_PCT_SCORE_DIFF and me_cov_diff > MIN_HERV_K_SOLO_ME_PCTCOV_DIFF:
+                        me_match = sorted_matches[1]
+
             # kick the can down the road
             if n_matches > 1:
                 if sorted_matches[0]['alignment']['score'] == sorted_matches[1]['alignment']['score']:
