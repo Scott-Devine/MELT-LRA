@@ -67,6 +67,7 @@
 //  })
 
   watch(() => state.selected_data_file, (df) => {
+  console.log("selected data file changed to " + state.selected_data_file.file);
     state.meis = df.data.split("\n").slice(1).filter(l => !l.match(/^\s*$/)).map(ms => parse_mei(ms))
   })
 
@@ -95,7 +96,7 @@
         <v-card-text>
           <v-window v-model="state.tab">
             <v-window-item key="viewer" value="viewer">
-               <MEI_Viewer :meis="state.meis" />
+               <MEI_Viewer :meis="state.meis" :data-file="state.selected_data_file.file" />
             </v-window-item>
             <v-window-item key="report" value="report">
                <CALU_Report :meis="state.meis"/>

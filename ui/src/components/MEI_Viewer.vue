@@ -6,7 +6,8 @@ import MiniMEI from './MiniMEI.vue'
 import { format } from 'd3-format'
 
 const props = defineProps({
-    meis: Array
+    meis: Array,
+    dataFile: { type: String, required: false }
 });
 
 const pct_format = format(".1f")
@@ -305,7 +306,7 @@ state.meis = props.meis
 
 function getUCSCBrowserURL(mei) {
   let genome = 'hs1'
-  if (mei.samples.match(/^hg38.*/)) {
+  if (mei.samples.match(/^hg38.*/) || props.dataFile.match(/^hg38.*/)) {
     genome = 'hg38'
   }
   let url = 'http://genome.ucsc.edu/cgi-bin/hgTracks?db=' + genome + '&position='
